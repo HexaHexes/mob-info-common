@@ -1,3 +1,4 @@
+//? if neoforge {
 package org.bitwisemadness.mobinfocommon.variant;
 
 import io.github.manasmods.tensura.entity.variant.BasiliskVariant;
@@ -118,3 +119,4 @@ final class TensuraAccess {
         return VariantNames.lookup(ZombieVariant.values(), id, ZombieVariant::byId);
     }
 }
+//?}

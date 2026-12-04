@@ -1,8 +1,12 @@
 package org.bitwisemadness.mobinfocommon;
 
 import com.mojang.logging.LogUtils;
+//? if neoforge {
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+//?} else {
+/*import net.minecraftforge.fml.common.Mod;
+ *///?}
 import org.slf4j.Logger;
 
 /**
@@ -21,6 +25,11 @@ public final class MobInfoCommon {
     public static final String MOD_ID = "mob_info_common";
     public static final Logger LOGGER = LogUtils.getLogger();
 
+    //? if neoforge {
     public MobInfoCommon(IEventBus modBus) {
     }
+    //?} else {
+    /*public MobInfoCommon() {
+    }
+    *///?}
 }

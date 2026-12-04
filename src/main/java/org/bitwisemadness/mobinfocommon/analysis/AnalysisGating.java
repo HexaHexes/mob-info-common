@@ -1,3 +1,4 @@
+//? if neoforge {
 package org.bitwisemadness.mobinfocommon.analysis;
 
 import java.text.DecimalFormat;
@@ -153,3 +154,4 @@ public final class AnalysisGating {
         return ModList.get().isLoaded("tensura");
     }
 }
+//?}
