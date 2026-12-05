@@ -4,8 +4,10 @@ import com.mojang.logging.LogUtils;
 //? if neoforge {
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
-//?} else {
+//?} elif forge {
 /*import net.minecraftforge.fml.common.Mod;
+ *///?} else {
+/*import net.fabricmc.api.ModInitializer;
  *///?}
 import org.slf4j.Logger;
 
@@ -19,8 +21,15 @@ import org.slf4j.Logger;
  * Mysticism - sits behind a {@code ModList} gate, so the library loads (and
  * simply resolves nothing) on an installation that has none of them.</p>
  */
+//? if neoforge {
 @Mod(MobInfoCommon.MOD_ID)
 public final class MobInfoCommon {
+//?} elif forge {
+/*@Mod(MobInfoCommon.MOD_ID)
+public final class MobInfoCommon {
+*///?} else {
+/*public final class MobInfoCommon implements ModInitializer {
+ *///?}
 
     public static final String MOD_ID = "mob_info_common";
     public static final Logger LOGGER = LogUtils.getLogger();
@@ -28,8 +37,12 @@ public final class MobInfoCommon {
     //? if neoforge {
     public MobInfoCommon(IEventBus modBus) {
     }
-    //?} else {
+    //?} elif forge {
     /*public MobInfoCommon() {
+    }
+    *///?} else {
+    /*@Override
+    public void onInitialize() {
     }
     *///?}
 }

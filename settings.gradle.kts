@@ -3,6 +3,8 @@ pluginManagement {
         gradlePluginPortal()
         maven("https://maven.minecraftforge.net")
         maven("https://maven.neoforged.net/releases")
+        // Loom (the fabric toolchain) publishes its plugin markers here.
+        maven("https://maven.fabricmc.net/")
     }
 }
 
@@ -21,6 +23,8 @@ stonecutter {
         // loader-native script (the split-buildscript shape).
         version("1.21.1-neoforge", "1.21.1").buildscript = "build.neoforge.gradle"
         version("1.20.1-forge", "1.20.1").buildscript = "build.forge.gradle"
+        version("1.21.1-fabric", "1.21.1").buildscript = "build.fabric.gradle"
+        version("1.20.1-fabric", "1.20.1").buildscript = "build.fabric.gradle"
         vcsVersion = "1.21.1-neoforge"
     }
 }

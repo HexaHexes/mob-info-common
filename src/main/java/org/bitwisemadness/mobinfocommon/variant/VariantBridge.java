@@ -3,11 +3,7 @@ package org.bitwisemadness.mobinfocommon.variant;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
-//? if neoforge {
-import net.neoforged.fml.ModList;
-//?} else {
-/*import net.minecraftforge.fml.ModList;
- *///?}
+import org.bitwisemadness.mobinfocommon.LoaderAccess;
 import org.bitwisemadness.mobinfocommon.MobInfoCommon;
 
 /**
@@ -50,11 +46,11 @@ public final class VariantBridge {
      * that wants its own suppression applies that at its own call site.</p>
      */
     public static boolean anyVariantSourceLoaded() {
-        ModList mods = ModList.get();
-        return mods.isLoaded("tensura") || mods.isLoaded("mobs_of_mythology") || mods.isLoaded("mysticism");
+        return LoaderAccess.isLoaded("tensura") || LoaderAccess.isLoaded("mobs_of_mythology")
+                || LoaderAccess.isLoaded("mysticism");
     }
 
-    //? if neoforge {
+    //? if 1.21.1 {
     /** Tensura's direwolf. The species word is in the name itself. */
     static Optional<String> direwolf(int id, BooleanSupplier tensuraAllowed) {
         return guarded(tensuraAllowed, () -> TensuraAccess.direwolfVariant(id));
@@ -132,18 +128,18 @@ public final class VariantBridge {
      * table does not cover.
      */
     static Optional<String> drake(int id) {
-        return guarded(() -> ModList.get().isLoaded("mobs_of_mythology"),
+        return guarded(() -> LoaderAccess.isLoaded("mobs_of_mythology"),
                 () -> MythologyAccess.drakeVariant(id));
     }
 
     static Optional<String> sporeling(int id) {
-        return guarded(() -> ModList.get().isLoaded("mobs_of_mythology"),
+        return guarded(() -> LoaderAccess.isLoaded("mobs_of_mythology"),
                 () -> MythologyAccess.sporelingVariant(id));
     }
 
-    //? if neoforge {
+    //? if 1.21.1 {
     static Optional<String> okami(int id) {
-        return guarded(() -> ModList.get().isLoaded("mysticism"),
+        return guarded(() -> LoaderAccess.isLoaded("mysticism"),
                 () -> MysticismAccess.okamiVariant(id));
     }
     //?}

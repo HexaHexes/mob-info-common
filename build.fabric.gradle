@@ -1,0 +1,220 @@
+// Node build script: versions/1.21.1-fabric - Minecraft 1.21.1 on Fabric
+// (Loom, official Mojang mappings, Java 21). Full parity with the neoforge
+// target: every integration ships a fabric build at the same version, resolved
+// through Loom's remapping configurations.
+plugins {
+    id 'java-library'
+    id 'checkstyle'
+    id 'maven-publish'
+    id 'fabric-loom'
+    id 'com.github.spotbugs' version '6.5.13'
+    id 'com.diffplug.spotless' version '8.10.4'
+}
+
+def loader = property('loader_id')           // 'fabric'
+def mc = property('minecraft_version')       // '1.21.1'
+
+version = property('mod_version')
+group = property('mod_group_id')
+
+base {
+    // The line-scheme jar name (agents/AGENTS.md):
+    // <mod_id>-<loader>-<mc_version>-<version>.jar
+    archivesName = "${property('mod_id')}-${loader}-${mc}"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    // 1.21.1 compiles at 21; 1.20.1's floor is 17.
+    options.release = (mc == '1.20.1') ? 17 : 21
+}
+
+// The library ships no entrypoint-side behaviour beyond ModInitializer's empty
+// hook, and its GameTest harness is neoforge-only (the fabric gametest API is
+// a different surface) - so no dev runs are registered on this node.
+loom {
+}
+
+// Expand the ${...} placeholders in src/main/templates/fabric (plus the shared
+// pack.mcmeta) into the real fabric.mod.json at build time, so mod identity is
+// edited in one place (gradle.properties) rather than duplicated.
+def modMetadataProps = [
+            minecraft_version      : property('minecraft_version'),
+            minecraft_version_range: property('minecraft_version_range'),
+            mod_id                 : property('mod_id'),
+            mod_name               : property('mod_name'),
+            mod_license            : property('mod_license'),
+            mod_version            : property('mod_version'),
+            mod_authors            : property('mod_authors'),
+            mod_description        : property('mod_description'),
+            pack_format            : property('pack_format'),
+            deps_fabric_loader     : property('deps.fabric_loader'),
+]
+def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    inputs.properties modMetadataProps
+    expand modMetadataProps
+    inputs.properties modMetadataProps
+    expand modMetadataProps
+    // Root-relative: the node project dir is versions/<node>, but the
+    // templates live in the root src/main/templates.
+    from rootProject.file("src/main/templates/${loader}")
+    from(rootProject.file('src/main/templates')) {
+        include 'pack.mcmeta'
+    }
+    into layout.buildDirectory.dir('generated/sources/modMetadata')
+}
+sourceSets.main.resources.srcDir generateModMetadata
+
+// --- Dependencies ---------------------------------------------------------------
+
+repositories {
+    mavenCentral()
+    maven {
+        name = "CurseMaven"
+        url = uri("https://cursemaven.com")
+        content { includeGroup("curse.maven") }
+    }
+}
+
+// Resolved manascore core artifact; its nested module jars are extracted into
+// build/ for the compile classpath (see extractManascoreModules). Present on
+// every node that carries the Tensura integration - the 1.20.1 fabric target
+// drops it per the dependency verdict (issue #32).
+def hasTensura = project.hasProperty('deps.tensura')
+
+if (hasTensura) {
+    configurations {
+        manascoreModules
+    }
+
+    // Compiled-against view of the extracted manascore module jars; the file
+    // collection carries the task dependency, so javac always sees fresh output.
+    ext.manascoreModuleJars = files(fileTree(dir: layout.buildDirectory.dir('manascore-modules').get().asFile, include: '**/*.jar'))
+    ext.manascoreModuleJars.builtBy 'extractManascoreModules'
+
+    tasks.register('extractManascoreModules', Sync) {
+        from { zipTree(configurations.manascoreModules.singleFile) }
+        include 'META-INF/jars/*.jar'
+        into layout.buildDirectory.dir('manascore-modules')
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${mc}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${property('deps.fabric_loader')}"
+
+    // The integration set, at the same versions as the sibling targets. The
+    // mod* configurations remap the (intermediary-mapped) fabric jars to
+    // official mappings for compilation - the access-class pattern keeps every
+    // foreign type behind a LoaderAccess gate at runtime. Tensura, ManasCore
+    // and Mysticism ride only the nodes whose dependency verdict includes them.
+    modCompileOnly property('deps.mom')
+    if (hasTensura) {
+        modCompileOnly property('deps.tensura')
+        modCompileOnly property('deps.manascore')
+        modCompileOnly manascoreModuleJars
+
+        manascoreModules property('deps.manascore')
+
+        modCompileOnly property('deps.mysticism')
+    }
+}
+
+// --- JUnit suite -----------------------------------------------------------------
+
+// The CI junit check grades the suite and refuses to pass on an empty run, so
+// this configuration must stay wired on every node. The suites are free of
+// Minecraft and loader classes: the test source set is not given a loader
+// artifact, so only pure logic is testable here - on every target.
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+// --- Publishing ---------------------------------------------------------------------
+
+// Per-target GAVs in the template#126 shape. NOTE: fabric jars are published
+// intermediary-mapped (loom's standard), the same ecosystem shape as the
+// LegacyForge target's SRG jars - consumers compile against them through their
+// own remapping configurations.
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) {
+            from components.java
+            artifactId = property('mod_id')
+            version = "${loader}-${mc}-${property('mod_version')}"
+            pom {
+                name = property('mod_name')
+                description = property('mod_description')
+                licenses {
+                    license {
+                        name = property('mod_license')
+                    }
+                }
+            }
+        }
+    }
+    repositories {
+        maven {
+            name = 'GitHubPackages'
+            url = uri('https://maven.pkg.github.com/HexaHexes/mob-info-common')
+            credentials {
+                username = System.getenv('GITHUB_ACTOR') ?: project.findProperty('gpr.user')
+                password = System.getenv('GITHUB_TOKEN') ?: project.findProperty('gpr.key')
+            }
+        }
+    }
+}
+
+// --- Static analysis (enforced) --------------------------------------------------------
+spotbugs {
+    effort = com.github.spotbugs.snom.Effort.MAX
+    excludeFilter = rootProject.file('config/spotbugs-exclude.xml')
+}
+
+spotbugsTest {
+    enabled = false
+}
+
+spotbugsMain {
+    // HTML report into build/reports/spotbugs for the CI artifact upload.
+    reports {
+        html.required = true
+        xml.required = false
+    }
+}
+
+checkstyle {
+    toolVersion = '10.21.0'
+    configFile = rootProject.file('config/checkstyle/checkstyle.xml')
+    maxWarnings = 0
+}
+
+tasks.withType(Checkstyle).configureEach {
+    reports {
+        html.required = true
+        xml.required = true
+    }
+}
+
+spotless {
+    enforceCheck false
+    java {
+        // Minimal profile only: no formatter, so no repo-wide rewrites.
+        // Trailing whitespace, final newline, deterministic import order.
+        target 'src/*/java/**/*.java'
+        trimTrailingWhitespace()
+        endWithNewline()
+        importOrder()
+    }
+}

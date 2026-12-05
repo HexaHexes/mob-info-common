@@ -7,11 +7,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-//? if neoforge {
-import net.neoforged.fml.ModList;
-//?} else {
-/*import net.minecraftforge.fml.ModList;
- *///?}
+import org.bitwisemadness.mobinfocommon.LoaderAccess;
 
 /**
  * Turns a stored mob's {@code Variant} tag into a name for a Race line or a
@@ -94,7 +90,7 @@ public final class VariantHelper {
      * on another mod's lookups.</p>
      */
     public static Variant variantOf(ResourceLocation typeId, CompoundTag data) {
-        return variantOf(typeId, data, () -> ModList.get().isLoaded("tensura"));
+        return variantOf(typeId, data, () -> LoaderAccess.isLoaded("tensura"));
     }
 
     /**
@@ -126,7 +122,7 @@ public final class VariantHelper {
             // all store a bare int under this one key and resolve it through
             // their own byId table. One shared shape, so one shared path.
 
-            //? if neoforge {
+            //? if 1.21.1 {
             case "tensura:direwolf" -> intVariant(data, id -> VariantBridge.direwolf(id, tensuraAllowed));
             case "tensura:slime" -> intVariant(data, id -> VariantBridge.slime(id, tensuraAllowed));
             case "tensura:basilisk" -> intVariant(data, id -> VariantBridge.basilisk(id, tensuraAllowed));
@@ -149,7 +145,7 @@ public final class VariantHelper {
             // owns a case rather than sharing the family path outright.
             case "mobs_of_mythology:drake" -> drake(data);
             case "mobs_of_mythology:sporeling" -> intVariant(data, VariantBridge::sporeling);
-            //? if neoforge {
+            //? if 1.21.1 {
             case "mysticism:okami" -> intVariant(data, VariantBridge::okami);
             //?}
 
