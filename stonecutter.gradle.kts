@@ -8,6 +8,7 @@ plugins {
     // the per-node scripts can apply them by id without a version.
     id("net.neoforged.moddev") version "2.0.148" apply false
     id("net.neoforged.moddev.legacyforge") version "2.0.148" apply false
+    id("fabric-loom") version "1.13-SNAPSHOT" apply false
 }
 
 stonecutter active file(".sc_active_version")
@@ -16,5 +17,5 @@ stonecutter parameters {
     // Boolean constants from the node's loader suffix: versions/<node> names
     // end in -neoforge or -forge, and the versioned comments in src/ branch
     // on them (e.g. //? if neoforge { ... //?}).
-    constants.match(current.project.substringAfterLast('-'), "neoforge", "forge")
+    constants.match(current.project.substringAfterLast('-'), "neoforge", "forge", "fabric")
 }

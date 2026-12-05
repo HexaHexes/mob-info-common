@@ -1,4 +1,4 @@
-//? if neoforge {
+//? if 1.21.1 {
 package org.bitwisemadness.mobinfocommon.variant;
 
 import io.github.manasmods.tensura.entity.variant.BasiliskVariant;

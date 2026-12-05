@@ -1,11 +1,11 @@
-//? if neoforge {
+//? if 1.21.1 {
 package org.bitwisemadness.mobinfocommon.analysis;
 
 import java.text.DecimalFormat;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.fml.ModList;
+import org.bitwisemadness.mobinfocommon.LoaderAccess;
 import org.bitwisemadness.mobinfocommon.MobInfoCommon;
 
 /**
@@ -151,7 +151,7 @@ public final class AnalysisGating {
     }
 
     private static boolean tensuraPresent() {
-        return ModList.get().isLoaded("tensura");
+        return LoaderAccess.isLoaded("tensura");
     }
 }
 //?}
