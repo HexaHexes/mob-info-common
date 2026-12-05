@@ -65,6 +65,7 @@ jobs:
 
           VERSION=$(grep '^mod_version=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
           echo "mod version: $VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
           SKIP=false
           case "$VERSION" in
