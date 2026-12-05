@@ -1,0 +1,207 @@
+// Node build script: versions/1.20.1-forge - Minecraft 1.20.1 on Forge
+// (ModDevGradle LegacyForge, Java 17 release level). The 1.20.1 recipe mirrors
+// the ability-hotbar forge line's build, on the MDG LegacyForge toolchain -
+// ForgeGradle 6 is a Gradle 8 plugin and this tree needs Gradle 9.
+plugins {
+    id 'java-library'
+    id 'checkstyle'
+    id 'maven-publish'
+    id 'net.neoforged.moddev.legacyforge'
+    id 'com.github.spotbugs' version '6.5.13'
+    id 'com.diffplug.spotless' version '8.10.4'
+}
+
+def loader = property('loader_id')           // 'forge'
+def mc = property('minecraft_version')       // '1.20.1'
+
+version = property('mod_version')
+group = property('mod_group_id')
+
+base {
+    // The line-scheme jar name (agents/AGENTS.md):
+    // <mod_id>-<loader>-<mc_version>-<version>.jar
+    archivesName = "${property('mod_id')}-${loader}-${mc}"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    // Minecraft 1.20.1's floor: release 17, compiled by the Java 21 toolchain.
+    options.release = 17
+}
+
+legacyForge {
+    // The version string is <mc>-<forge> (files.minecraftforge.net).
+    version = "${mc}-${property('forge_version')}"
+
+    runs {
+        client {
+            client()
+        }
+
+        server {
+            server()
+            programArgument '--nogui'
+        }
+    }
+
+    mods {
+        "${property('mod_id')}" {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+// Expand the ${...} placeholders in src/main/templates/forge (plus the shared
+// pack.mcmeta) into the real mods.toml at build time, so mod identity is
+// edited in one place (gradle.properties) rather than duplicated.
+def modMetadataProps = [
+            minecraft_version      : property('minecraft_version'),
+            minecraft_version_range: property('minecraft_version_range'),
+            forge_version          : property('forge_version'),
+            loader_version_range   : property('loader_version_range'),
+            mod_id                 : property('mod_id'),
+            mod_name               : property('mod_name'),
+            mod_license            : property('mod_license'),
+            mod_version            : property('mod_version'),
+            mod_authors            : property('mod_authors'),
+            mod_description        : property('mod_description'),
+            pack_format            : property('pack_format'),
+]
+def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    def replaceProperties = modMetadataProps
+    inputs.properties replaceProperties
+    expand replaceProperties
+    // Root-relative: the node project dir is versions/<node>, but the
+    // templates live in the root src/main/templates.
+    from rootProject.file("src/main/templates/${loader}")
+    from(rootProject.file('src/main/templates')) {
+        include 'pack.mcmeta'
+    }
+    into layout.buildDirectory.dir('generated/sources/modMetadata')
+}
+sourceSets.main.resources.srcDir generateModMetadata
+
+// --- Dependencies ---------------------------------------------------------------
+
+repositories {
+    mavenCentral()
+    maven {
+        name = "CurseMaven"
+        url = uri("https://cursemaven.com")
+        content { includeGroup("curse.maven") }
+    }
+}
+
+dependencies {
+    // The 1.20.1 forge target's only surviving integration: Mobs of Mythology
+    // ships forge builds for 1.20.1. Tensura, ManasCore and Mysticism have
+    // none - their access classes compile out of this target via versioned
+    // comments (issue #32, dead-integrations ruling). modCompileOnly, not
+    // compileOnly: published forge mods are SRG-mapped, and the legacy plugin
+    // remaps them to official for compilation.
+    modCompileOnly property('deps.mom')
+}
+
+// --- JUnit suite -----------------------------------------------------------------
+
+// The CI junit check grades the suite and refuses to pass on an empty run, so
+// this configuration must stay wired on every node. The suites are free of
+// Minecraft and loader classes: the test source set is not given a loader
+// artifact, so only pure logic is testable here - on every target.
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+// Stonecutter's generated sources must exist before MDG's pipeline runs.
+tasks.matching { it.name == 'createMinecraftArtifacts' }.configureEach {
+    dependsOn 'stonecutterGenerate'
+}
+
+// --- Publishing ---------------------------------------------------------------------
+
+// Per-target GAVs in the template#126 shape. NOTE (issue #32 report item):
+// LegacyForge reobfuscates the published jar to SRG automatically - the
+// forge-1.20.1 ecosystem standard; consumers compile against it through their
+// own modCompileOnly-style remapping configuration, unlike the ForgeGradle-6
+// lines whose Packages jars stayed official-mapped.
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) {
+            from components.java
+            artifactId = property('mod_id')
+            version = "${loader}-${mc}-${property('mod_version')}"
+            pom {
+                name = property('mod_name')
+                description = property('mod_description')
+                licenses {
+                    license {
+                        name = property('mod_license')
+                    }
+                }
+            }
+        }
+    }
+    repositories {
+        maven {
+            name = 'GitHubPackages'
+            url = uri('https://maven.pkg.github.com/HexaHexes/mob-info-common')
+            credentials {
+                username = System.getenv('GITHUB_ACTOR') ?: project.findProperty('gpr.user')
+                password = System.getenv('GITHUB_TOKEN') ?: project.findProperty('gpr.key')
+            }
+        }
+    }
+}
+
+// --- Static analysis (enforced) --------------------------------------------------------
+spotbugs {
+    effort = com.github.spotbugs.snom.Effort.MAX
+    excludeFilter = rootProject.file('config/spotbugs-exclude.xml')
+}
+
+spotbugsTest {
+    enabled = false
+}
+
+spotbugsMain {
+    // HTML report into build/reports/spotbugs for the CI artifact upload.
+    reports {
+        html.required = true
+        xml.required = false
+    }
+}
+
+checkstyle {
+    toolVersion = '10.21.0'
+    configFile = rootProject.file('config/checkstyle/checkstyle.xml')
+    maxWarnings = 0
+}
+
+tasks.withType(Checkstyle).configureEach {
+    reports {
+        html.required = true
+        xml.required = true
+    }
+}
+
+spotless {
+    enforceCheck false
+    java {
+        // Minimal profile only: no formatter, so no repo-wide rewrites.
+        // Trailing whitespace, final newline, deterministic import order.
+        target 'src/*/java/**/*.java'
+        trimTrailingWhitespace()
+        endWithNewline()
+        importOrder()
+    }
+}

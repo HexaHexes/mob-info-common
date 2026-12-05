@@ -1,3 +1,4 @@
+//? if neoforge {
 package org.bitwisemadness.mobinfocommon.variant;
 
 import io.github.Memoires.mysticism.entity.variant.OkamiVariant;
@@ -22,3 +23,4 @@ final class MysticismAccess {
         return VariantNames.lookup(OkamiVariant.values(), id, OkamiVariant::byId);
     }
 }
+//?}

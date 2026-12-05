@@ -1,3 +1,4 @@
+//? if neoforge {
 package org.bitwisemadness.mobinfocommon.analysis;
 
 import io.github.manasmods.tensura.registry.attribute.TensuraAttributes;
@@ -38,3 +39,4 @@ final class TensuraAnalysisAccess {
         return EnergyHelper.getMaxEP(entity);
     }
 }
+//?}

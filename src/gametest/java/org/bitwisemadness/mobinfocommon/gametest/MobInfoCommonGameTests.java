@@ -1,3 +1,4 @@
+//? if neoforge {
 package org.bitwisemadness.mobinfocommon.gametest;
 
 import io.github.manasmods.tensura.entity.variant.DirewolfVariant;
@@ -231,3 +232,4 @@ public final class MobInfoCommonGameTests {
         return -1;
     }
 }
+//?}

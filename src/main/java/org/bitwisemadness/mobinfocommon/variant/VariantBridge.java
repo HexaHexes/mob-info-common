@@ -3,7 +3,11 @@ package org.bitwisemadness.mobinfocommon.variant;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
+//? if neoforge {
 import net.neoforged.fml.ModList;
+//?} else {
+/*import net.minecraftforge.fml.ModList;
+ *///?}
 import org.bitwisemadness.mobinfocommon.MobInfoCommon;
 
 /**
@@ -50,6 +54,7 @@ public final class VariantBridge {
         return mods.isLoaded("tensura") || mods.isLoaded("mobs_of_mythology") || mods.isLoaded("mysticism");
     }
 
+    //? if neoforge {
     /** Tensura's direwolf. The species word is in the name itself. */
     static Optional<String> direwolf(int id, BooleanSupplier tensuraAllowed) {
         return guarded(tensuraAllowed, () -> TensuraAccess.direwolfVariant(id));
@@ -119,6 +124,7 @@ public final class VariantBridge {
     static Optional<String> zombie(int id, BooleanSupplier tensuraAllowed) {
         return guarded(tensuraAllowed, () -> TensuraAccess.zombieVariant(id));
     }
+    //?}
 
     /**
      * The drake's skin. MoM never names these, so {@link VariantHelper} owns
@@ -135,10 +141,12 @@ public final class VariantBridge {
                 () -> MythologyAccess.sporelingVariant(id));
     }
 
+    //? if neoforge {
     static Optional<String> okami(int id) {
         return guarded(() -> ModList.get().isLoaded("mysticism"),
                 () -> MysticismAccess.okamiVariant(id));
     }
+    //?}
 
     private static Optional<String> guarded(BooleanSupplier modLoaded, Supplier<Optional<String>> work) {
         if (!modLoaded.getAsBoolean()) return Optional.empty();

@@ -7,7 +7,11 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+//? if neoforge {
 import net.neoforged.fml.ModList;
+//?} else {
+/*import net.minecraftforge.fml.ModList;
+ *///?}
 
 /**
  * Turns a stored mob's {@code Variant} tag into a name for a Race line or a
@@ -121,6 +125,8 @@ public final class VariantHelper {
             // The int-ordinal family: twenty species across three mods that
             // all store a bare int under this one key and resolve it through
             // their own byId table. One shared shape, so one shared path.
+
+            //? if neoforge {
             case "tensura:direwolf" -> intVariant(data, id -> VariantBridge.direwolf(id, tensuraAllowed));
             case "tensura:slime" -> intVariant(data, id -> VariantBridge.slime(id, tensuraAllowed));
             case "tensura:basilisk" -> intVariant(data, id -> VariantBridge.basilisk(id, tensuraAllowed));
@@ -138,11 +144,14 @@ public final class VariantHelper {
             case "tensura:phantaspore" -> intVariant(data, id -> VariantBridge.phantaspore(id, tensuraAllowed));
             case "tensura:skeleton" -> intVariant(data, id -> VariantBridge.skeleton(id, tensuraAllowed));
             case "tensura:zombie" -> intVariant(data, id -> VariantBridge.zombie(id, tensuraAllowed));
+            //?}
             // The drake is the one species that needs names of our own, so it
             // owns a case rather than sharing the family path outright.
             case "mobs_of_mythology:drake" -> drake(data);
             case "mobs_of_mythology:sporeling" -> intVariant(data, VariantBridge::sporeling);
+            //? if neoforge {
             case "mysticism:okami" -> intVariant(data, VariantBridge::okami);
+            //?}
 
             default -> plainName(data);
         };
